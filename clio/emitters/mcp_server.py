@@ -68,49 +68,66 @@ class MCPServerEmitter(BaseEmitter):
         steps_dir = pkg_dir / "steps"
         pkg_dir.mkdir(parents=True, exist_ok=True)
         steps_dir.mkdir(parents=True, exist_ok=True)
-        (steps_dir / "__init__.py").write_text("")
+        (steps_dir / "__init__.py").write_text("", encoding="utf-8")
 
         needs_pydantic = bool(graph.contracts)
         needs_requests = any(isinstance(s.impl, RestImplIR) for s in graph.steps)
         needs_mcp = any(isinstance(s.impl, McpToolImplIR) for s in graph.steps)
         needs_sql = any(isinstance(s.impl, SqlImplIR) for s in graph.steps)
         (output_dir / "pyproject.toml").write_text(
-            _pyproject_for_mcp(pkg_name, needs_pydantic=needs_pydantic, needs_requests=needs_requests)
+            _pyproject_for_mcp(pkg_name, needs_pydantic=needs_pydantic, needs_requests=needs_requests),
+            encoding="utf-8",
         )
-        (output_dir / "README.md").write_text(_emit_readme(pkg_name, graph))
-        (pkg_dir / "__init__.py").write_text("")
-        (pkg_dir / "__main__.py").write_text(_emit_main_module(pkg_name))
+        (output_dir / "README.md").write_text(_emit_readme(pkg_name, graph), encoding="utf-8")
+        (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+        (pkg_dir / "__main__.py").write_text(_emit_main_module(pkg_name), encoding="utf-8")
         # v0.17: multi-FLOW sources emit one tool per exposed FLOW (each as
         # its own async function in flow.py). Single-FLOW sources keep the
         # v0.16 byte-identical layout (one `def run(...)` in flow.py).
         if len(graph.flows) > 1:
-            (pkg_dir / "server.py").write_text(_emit_server_module_multi(pkg_name, graph))
-            (pkg_dir / "flow.py").write_text(_emit_flow_module_async_multi(graph))
+            (pkg_dir / "server.py").write_text(
+                _emit_server_module_multi(pkg_name, graph), encoding="utf-8"
+            )
+            (pkg_dir / "flow.py").write_text(
+                _emit_flow_module_async_multi(graph), encoding="utf-8"
+            )
         else:
-            (pkg_dir / "server.py").write_text(_emit_server_module(pkg_name, graph))
-            (pkg_dir / "flow.py").write_text(_emit_flow_module_async(graph))
-        (pkg_dir / "contracts.py").write_text(emit_contracts(graph))
+            (pkg_dir / "server.py").write_text(
+                _emit_server_module(pkg_name, graph), encoding="utf-8"
+            )
+            (pkg_dir / "flow.py").write_text(
+                _emit_flow_module_async(graph), encoding="utf-8"
+            )
+        (pkg_dir / "contracts.py").write_text(emit_contracts(graph), encoding="utf-8")
 
         from clio import runtime as src_pkg
         runtime_dir = pkg_dir / "clio_runtime"
         runtime_dir.mkdir(parents=True, exist_ok=True)
-        (runtime_dir / "__init__.py").write_text("")
+        (runtime_dir / "__init__.py").write_text("", encoding="utf-8")
         src_dir = Path(src_pkg.__file__).parent
-        (runtime_dir / "logging.py").write_text((src_dir / "logging.py").read_text())
+        (runtime_dir / "logging.py").write_text(
+            (src_dir / "logging.py").read_text(encoding="utf-8"), encoding="utf-8"
+        )
         cache_active = any(
             s.cache is not None and s.cache.mode in ("on", "ttl")
             for s in graph.steps
         )
         if cache_active:
-            (runtime_dir / "cache.py").write_text((src_dir / "cache.py").read_text())
+            (runtime_dir / "cache.py").write_text(
+                (src_dir / "cache.py").read_text(encoding="utf-8"), encoding="utf-8"
+            )
         if needs_requests or needs_mcp:
-            (runtime_dir / "rest.py").write_text((src_dir / "rest.py").read_text())
+            (runtime_dir / "rest.py").write_text(
+                (src_dir / "rest.py").read_text(encoding="utf-8"), encoding="utf-8"
+            )
         if needs_mcp:
             (runtime_dir / "mcp_client.py").write_text(
-                (src_dir / "mcp_client.py").read_text()
+                (src_dir / "mcp_client.py").read_text(encoding="utf-8"), encoding="utf-8"
             )
         if needs_sql:
-            (runtime_dir / "sql.py").write_text((src_dir / "sql.py").read_text())
+            (runtime_dir / "sql.py").write_text(
+                (src_dir / "sql.py").read_text(encoding="utf-8"), encoding="utf-8"
+            )
 
         contracts_by_name = {c.name: c for c in graph.contracts}
         mcp_servers_by_name = {
@@ -138,7 +155,9 @@ class MCPServerEmitter(BaseEmitter):
                 body = emit_sql_step(step, contracts_by_name, step.impl, db_spec)
             else:
                 body = emit_default_exact_step(step, contracts_by_name)
-            (steps_dir / f"{_to_field_name(step.name)}.py").write_text(body)
+            (steps_dir / f"{_to_field_name(step.name)}.py").write_text(
+                body, encoding="utf-8"
+            )
 
     def _validate_for_mcp(self, graph: FlowGraph) -> None:
         # v0.17: with multi-FLOW sources, `graph.flow` may be None (no `--flow`

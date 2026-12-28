@@ -104,7 +104,9 @@ class SwiftEmitter(BaseEmitter):
     ) -> None:
         validate_graph_for_swift(graph)
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "Package.swift").write_text(render_package_swift(graph))
+        (output_dir / "Package.swift").write_text(
+            render_package_swift(graph), encoding="utf-8"
+        )
 
         exe = _swift_module_name(graph)
         contracts_by_name = {c.name: c for c in graph.contracts}
@@ -112,7 +114,7 @@ class SwiftEmitter(BaseEmitter):
         # Sources/<exe>/Main.swift
         exe_dir = output_dir / "Sources" / exe
         exe_dir.mkdir(parents=True, exist_ok=True)
-        (exe_dir / "Main.swift").write_text(render_main_swift(graph))
+        (exe_dir / "Main.swift").write_text(render_main_swift(graph), encoding="utf-8")
 
         # Collect reachable steps and assign stable 1-based indices.
         reachable = _collect_reachable_steps(graph)
@@ -132,32 +134,42 @@ class SwiftEmitter(BaseEmitter):
             else:
                 # judgment (anthropic) — only supported mode after validate_graph_for_swift
                 src = render_judgment_step_swift(step, contracts_by_name, graph, idx)
-            (steps_dir / filename).write_text(src)
+            (steps_dir / filename).write_text(src, encoding="utf-8")
 
         # Sources/ClioFlow/Flow.swift
         clio_flow_dir = output_dir / "Sources" / "ClioFlow"
         clio_flow_dir.mkdir(parents=True, exist_ok=True)
         (clio_flow_dir / "Flow.swift").write_text(
-            render_flow_swift(graph, step_to_idx)
+            render_flow_swift(graph, step_to_idx), encoding="utf-8"
         )
 
         # Sources/ClioFlow/Contracts.swift + Sources/ClioFlow/Runtime/Validate.swift
         contracts_src = render_contracts_swift(graph)
         if contracts_src is not None:
-            (clio_flow_dir / "Contracts.swift").write_text(contracts_src)
+            (clio_flow_dir / "Contracts.swift").write_text(
+                contracts_src, encoding="utf-8"
+            )
             runtime_dir = clio_flow_dir / "Runtime"
             runtime_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_dir / "Validate.swift").write_text(render_runtime_validate_swift())
+            (runtime_dir / "Validate.swift").write_text(
+                render_runtime_validate_swift(), encoding="utf-8"
+            )
 
         # Sources/ClioFlow/Runtime/Anthropic.swift (emitted when ≥1 judgment step)
         if _flow_uses_judgment(graph):
             runtime_dir = clio_flow_dir / "Runtime"
             runtime_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_dir / "Anthropic.swift").write_text(render_runtime_anthropic_swift())
+            (runtime_dir / "Anthropic.swift").write_text(
+                render_runtime_anthropic_swift(), encoding="utf-8"
+            )
 
         # Sources/ClioFlow/Runtime/SHA256.swift + Cache.swift (emitted when ≥1 cached step)
         if _flow_uses_cache(graph):
             runtime_dir = clio_flow_dir / "Runtime"
             runtime_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_dir / "SHA256.swift").write_text(render_runtime_sha256_swift())
-            (runtime_dir / "Cache.swift").write_text(render_runtime_cache_swift())
+            (runtime_dir / "SHA256.swift").write_text(
+                render_runtime_sha256_swift(), encoding="utf-8"
+            )
+            (runtime_dir / "Cache.swift").write_text(
+                render_runtime_cache_swift(), encoding="utf-8"
+            )

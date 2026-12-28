@@ -119,33 +119,41 @@ class GoEmitter(BaseEmitter):
         mcp-server, langgraph emitters)."""
         validate_graph_for_go(graph)
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "go.mod").write_text(render_go_mod(graph))
+        (output_dir / "go.mod").write_text(render_go_mod(graph), encoding="utf-8")
         pkg = _go_module_name(graph)  # NOT _safe_package_name — Go needs lowercase
         cmd_dir = output_dir / "cmd" / pkg
         cmd_dir.mkdir(parents=True, exist_ok=True)
-        (cmd_dir / "main.go").write_text(render_cmd_main_go(graph))
+        (cmd_dir / "main.go").write_text(render_cmd_main_go(graph), encoding="utf-8")
         contracts_src = render_contracts_go(graph)
         if contracts_src is not None:
             contracts_dir = output_dir / "contracts"
             contracts_dir.mkdir(parents=True, exist_ok=True)
-            (contracts_dir / "contracts.go").write_text(contracts_src)
+            (contracts_dir / "contracts.go").write_text(contracts_src, encoding="utf-8")
             runtime_validate_dir = output_dir / "clio_runtime" / "validate"
             runtime_validate_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_validate_dir / "validate.go").write_text(render_clio_runtime_validate())
+            (runtime_validate_dir / "validate.go").write_text(
+                render_clio_runtime_validate(), encoding="utf-8"
+            )
         if _flow_uses_cache(graph):
             runtime_cache_dir = output_dir / "clio_runtime" / "cache"
             runtime_cache_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_cache_dir / "cache.go").write_text(render_clio_runtime_cache())
+            (runtime_cache_dir / "cache.go").write_text(
+                render_clio_runtime_cache(), encoding="utf-8"
+            )
         if _flow_uses_rest(graph):
             runtime_rest_dir = output_dir / "clio_runtime" / "rest"
             runtime_rest_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_rest_dir / "rest.go").write_text(render_clio_runtime_rest(pkg))
+            (runtime_rest_dir / "rest.go").write_text(
+                render_clio_runtime_rest(pkg), encoding="utf-8"
+            )
         # substitute.go is shared by REST (rest.go imports it) and shell (the
         # step body calls substitute.Apply); write it once when either is present.
         if _flow_uses_substitute(graph):
             runtime_subst_dir = output_dir / "clio_runtime" / "substitute"
             runtime_subst_dir.mkdir(parents=True, exist_ok=True)
-            (runtime_subst_dir / "substitute.go").write_text(render_clio_runtime_substitute())
+            (runtime_subst_dir / "substitute.go").write_text(
+                render_clio_runtime_substitute(), encoding="utf-8"
+            )
 
         # Emit step stubs under steps/NN_<name>.go (exact and judgment).
         # _collect_reachable_steps walks every flow's chain, nested control-
@@ -173,9 +181,9 @@ class GoEmitter(BaseEmitter):
                 src = render_exact_step_go(step, contracts_by_name, graph)
             else:
                 src = render_judgment_step_go(step, graph)
-            (steps_dir / filename).write_text(src)
+            (steps_dir / filename).write_text(src, encoding="utf-8")
 
         # Emit flow/flow.go — top-level orchestrator (unconditional).
         flow_dir = output_dir / "flow"
         flow_dir.mkdir(parents=True, exist_ok=True)
-        (flow_dir / "flow.go").write_text(render_flow_go(graph))
+        (flow_dir / "flow.go").write_text(render_flow_go(graph), encoding="utf-8")

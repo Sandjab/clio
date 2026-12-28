@@ -92,9 +92,9 @@ class LangGraphEmitter(BaseEmitter):
         pkg_dir.mkdir(parents=True, exist_ok=True)
         steps_dir.mkdir(parents=True, exist_ok=True)
         runtime_dir.mkdir(parents=True, exist_ok=True)
-        (steps_dir / "__init__.py").write_text("")
-        (runtime_dir / "__init__.py").write_text("")
-        (pkg_dir / "__init__.py").write_text("")
+        (steps_dir / "__init__.py").write_text("", encoding="utf-8")
+        (runtime_dir / "__init__.py").write_text("", encoding="utf-8")
+        (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
 
         # Capabilities to drive pyproject deps
         needs_pydantic = bool(graph.contracts)
@@ -110,14 +110,21 @@ class LangGraphEmitter(BaseEmitter):
                 needs_anthropic=needs_anthropic,
                 needs_pydantic=needs_pydantic,
                 needs_requests=needs_requests,
-            )
+            ),
+            encoding="utf-8",
         )
-        (output_dir / "README.md").write_text(self._emit_readme(pkg_name, graph))
+        (output_dir / "README.md").write_text(
+            self._emit_readme(pkg_name, graph), encoding="utf-8"
+        )
 
         contracts_by_name = {c.name: c for c in graph.contracts}
-        (pkg_dir / "contracts.py").write_text(emit_contracts(graph))
-        (pkg_dir / "flow.py").write_text(emit_flow_module(graph, contracts_by_name))
-        (pkg_dir / "__main__.py").write_text(emit_main_module(pkg_name, graph))
+        (pkg_dir / "contracts.py").write_text(emit_contracts(graph), encoding="utf-8")
+        (pkg_dir / "flow.py").write_text(
+            emit_flow_module(graph, contracts_by_name), encoding="utf-8"
+        )
+        (pkg_dir / "__main__.py").write_text(
+            emit_main_module(pkg_name, graph), encoding="utf-8"
+        )
 
         # Logging: ship a no-op stub. The langgraph target delegates
         # observability to LangSmith (see docs/POSITIONING.md, "LangGraph —
@@ -125,7 +132,9 @@ class LangGraphEmitter(BaseEmitter):
         # bodies reused from the python emitter still call _log.emit() and
         # _log.set_flow(); the stub keeps the import surface so they don't
         # crash. To get JSON-Line events, compile to python or mcp-server.
-        (runtime_dir / "logging.py").write_text(_LANGGRAPH_LOGGING_STUB)
+        (runtime_dir / "logging.py").write_text(
+            _LANGGRAPH_LOGGING_STUB, encoding="utf-8"
+        )
 
         # Cache: reused verbatim from the python target when caching is active.
         cache_active = any(
@@ -135,7 +144,9 @@ class LangGraphEmitter(BaseEmitter):
         if cache_active:
             from clio import runtime as src_pkg
             src_dir = Path(src_pkg.__file__).parent
-            (runtime_dir / "cache.py").write_text((src_dir / "cache.py").read_text())
+            (runtime_dir / "cache.py").write_text(
+                (src_dir / "cache.py").read_text(encoding="utf-8"), encoding="utf-8"
+            )
 
         # Reuse step bodies from the python target — same signature
         # `def name(*, kw...) -> ret`. The langgraph node wrapper in flow.py
@@ -150,7 +161,9 @@ class LangGraphEmitter(BaseEmitter):
                 body = emit_shell_step(step, contracts_by_name, step.impl)
             else:
                 body = emit_default_exact_step(step, contracts_by_name)
-            (steps_dir / f"{_to_field_name(step.name)}.py").write_text(body)
+            (steps_dir / f"{_to_field_name(step.name)}.py").write_text(
+                body, encoding="utf-8"
+            )
 
     def _validate_for_langgraph(self, graph: FlowGraph) -> None:
         """Reject scopes the v0 LangGraph emitter does not yet support."""

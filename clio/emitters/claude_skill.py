@@ -85,29 +85,35 @@ class ClaudeSkillEmitter(BaseEmitter):
     ) -> None:
         output_dir.mkdir(parents=True, exist_ok=True)
         (output_dir / "scripts").mkdir(exist_ok=True)
-        (output_dir / "scripts" / "_validate.py").write_text(render_bundled_validate_script())
-        (output_dir / "scripts" / "_cache_key.py").write_text(render_bundled_cache_key_script())
+        (output_dir / "scripts" / "_validate.py").write_text(
+            render_bundled_validate_script(), encoding="utf-8"
+        )
+        (output_dir / "scripts" / "_cache_key.py").write_text(
+            render_bundled_cache_key_script(), encoding="utf-8"
+        )
         warn = lambda m: print(m, file=sys.stderr)  # noqa: E731
         self._validate(graph, warn)
         contracts = {c.name: c for c in (graph.contracts or ())}
         for idx, step in enumerate(graph.steps, start=1):
             if step.mode == "exact":
                 script = render_exact_script(step, contracts, idx)
-                (output_dir / "scripts" / f"{idx:02d}_{step.name}.py").write_text(script)
+                (output_dir / "scripts" / f"{idx:02d}_{step.name}.py").write_text(
+                    script, encoding="utf-8"
+                )
             elif step.mode == "judgment":
                 (output_dir / "prompts").mkdir(exist_ok=True)
                 (output_dir / "schemas").mkdir(exist_ok=True)
                 (output_dir / "prompts" / f"{idx:02d}_{step.name}.md").write_text(
-                    render_judgment_prompt(step)
+                    render_judgment_prompt(step), encoding="utf-8"
                 )
                 (output_dir / "schemas" / f"{idx:02d}_{step.name}.output.json").write_text(
-                    render_output_schema(step, contracts)
+                    render_output_schema(step, contracts), encoding="utf-8"
                 )
             input_schema = render_input_schema(step, contracts)
             if input_schema is not None:
                 (output_dir / "schemas").mkdir(exist_ok=True)
                 (output_dir / "schemas" / f"{idx:02d}_{step.name}.input.json").write_text(
-                    input_schema
+                    input_schema, encoding="utf-8"
                 )
         # v0.17 sub-flows: emit one orchestrator script per signed FLOW other
         # than the main one. Signed = has both TAKES and GIVES. The main flow
@@ -120,12 +126,18 @@ class ClaudeSkillEmitter(BaseEmitter):
             if not sub_flow.takes or not sub_flow.gives:
                 continue
             (output_dir / "scripts" / f"sub_{sub_flow.name}.py").write_text(
-                render_sub_flow_script(sub_flow, graph)
+                render_sub_flow_script(sub_flow, graph), encoding="utf-8"
             )
-        (output_dir / "SKILL.md").write_text(render_skill_md(graph, warn=warn))
-        (output_dir / "process_flow.dot").write_text(render_process_flow_dot(graph))
-        (output_dir / "state.example.json").write_text(render_state_example(graph))
-        (output_dir / "README.md").write_text(render_readme(graph))
+        (output_dir / "SKILL.md").write_text(
+            render_skill_md(graph, warn=warn), encoding="utf-8"
+        )
+        (output_dir / "process_flow.dot").write_text(
+            render_process_flow_dot(graph), encoding="utf-8"
+        )
+        (output_dir / "state.example.json").write_text(
+            render_state_example(graph), encoding="utf-8"
+        )
+        (output_dir / "README.md").write_text(render_readme(graph), encoding="utf-8")
 
         if source_path is not None:
             from clio import __version__ as _clio_version

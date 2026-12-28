@@ -142,21 +142,21 @@ class ClaudeCLIEmitter(BaseEmitter):
         self._reject_sql(graph)
         self._reject_control_flow(graph)
         output_dir.mkdir(parents=True, exist_ok=True)
-        (output_dir / "CLAUDE.md").write_text(_CLAUDE_MD)
+        (output_dir / "CLAUDE.md").write_text(_CLAUDE_MD, encoding="utf-8")
         readme = self._emit_readme(graph)
         if readme is not None:
-            (output_dir / "README.md").write_text(readme)
+            (output_dir / "README.md").write_text(readme, encoding="utf-8")
 
         claude_dir = output_dir / ".claude"
         claude_dir.mkdir(exist_ok=True)
-        (claude_dir / "hooks.json").write_text("{}")
+        (claude_dir / "hooks.json").write_text("{}", encoding="utf-8")
 
         if graph.contracts:
             contracts_dir = output_dir / "contracts"
             contracts_dir.mkdir(exist_ok=True)
             for c in graph.contracts:
                 (contracts_dir / f"{c.name}.schema.json").write_text(
-                    json.dumps(c.json_schema, indent=2) + "\n"
+                    json.dumps(c.json_schema, indent=2) + "\n", encoding="utf-8"
                 )
 
         steps_dir = output_dir / "steps"
@@ -207,11 +207,13 @@ class ClaudeCLIEmitter(BaseEmitter):
         for name in names:
             src_file = src_dir / name
             if src_file.exists():
-                (dest / name).write_text(src_file.read_text())
+                (dest / name).write_text(
+                    src_file.read_text(encoding="utf-8"), encoding="utf-8"
+                )
         # Ensure __init__.py exists even if it was missing from the source pkg.
         init = dest / "__init__.py"
         if not init.exists():
-            init.write_text("")
+            init.write_text("", encoding="utf-8")
 
     @staticmethod
     def _emit_readme(graph: FlowGraph) -> str | None:
@@ -386,7 +388,7 @@ class ClaudeCLIEmitter(BaseEmitter):
 
         lines.append('echo "[clio] flow ' + graph.flow.name + ' completed."')
         run_path = output_dir / "run.sh"
-        run_path.write_text("\n".join(lines) + "\n")
+        run_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
         run_path.chmod(0o755)
 
     @staticmethod
@@ -596,11 +598,13 @@ class ClaudeCLIEmitter(BaseEmitter):
     def _emit_step(self, steps_dir: Path, idx: int, step: StepIR) -> None:
         prefix = f"{idx:02d}_{step.name}"
         if step.mode == "judgment":
-            (steps_dir / f"{prefix}.prompt").write_text(_render_prompt(step))
+            (steps_dir / f"{prefix}.prompt").write_text(
+                _render_prompt(step), encoding="utf-8"
+            )
             if step.gives is not None:
                 schema = type_to_json_schema(step.gives.type)
                 (steps_dir / f"{prefix}.schema.json").write_text(
-                    json.dumps(schema, indent=2) + "\n"
+                    json.dumps(schema, indent=2) + "\n", encoding="utf-8"
                 )
             return
 
@@ -668,6 +672,6 @@ class ClaudeCLIEmitter(BaseEmitter):
                 body=assignment,
                 out_name=out_name,
             )
-        (steps_dir / f"{prefix}.py").write_text(body)
+        (steps_dir / f"{prefix}.py").write_text(body, encoding="utf-8")
 
 

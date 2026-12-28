@@ -156,11 +156,11 @@ class PythonEmitter(BaseEmitter):
         for d in (pkg_dir, steps_dir, runtime_dir):
             d.mkdir(parents=True, exist_ok=True)
 
-        (pkg_dir / "__init__.py").write_text("")
-        (steps_dir / "__init__.py").write_text("")
-        (runtime_dir / "__init__.py").write_text("")
+        (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+        (steps_dir / "__init__.py").write_text("", encoding="utf-8")
+        (runtime_dir / "__init__.py").write_text("", encoding="utf-8")
 
-        (pkg_dir / "contracts.py").write_text(emit_contracts(graph))
+        (pkg_dir / "contracts.py").write_text(emit_contracts(graph), encoding="utf-8")
 
         contracts_by_name = {c.name: c for c in graph.contracts}
         mcp_servers_by_name = {
@@ -178,7 +178,9 @@ class PythonEmitter(BaseEmitter):
                 )
             else:
                 body = self._emit_judgment_step(step, graph, contracts_by_name)
-            (steps_dir / f"{_to_field_name(step.name)}.py").write_text(body)
+            (steps_dir / f"{_to_field_name(step.name)}.py").write_text(
+                body, encoding="utf-8"
+            )
 
         needs_requests = any(
             isinstance(s.impl, RestImplIR) for s in graph.steps
@@ -208,28 +210,44 @@ class PythonEmitter(BaseEmitter):
                 needs_openai=needs_openai,
                 needs_anthropic=needs_anthropic,
                 needs_pydantic=needs_pydantic,
-            )
+            ),
+            encoding="utf-8",
         )
-        (output_dir / "README.md").write_text(self._readme(pkg_name, graph))
+        (output_dir / "README.md").write_text(
+            self._readme(pkg_name, graph), encoding="utf-8"
+        )
 
-        (pkg_dir / "flow.py").write_text(self._emit_flow(graph))
-        (pkg_dir / "__main__.py").write_text(self._emit_main(pkg_name))
+        (pkg_dir / "flow.py").write_text(self._emit_flow(graph), encoding="utf-8")
+        (pkg_dir / "__main__.py").write_text(
+            self._emit_main(pkg_name), encoding="utf-8"
+        )
 
         from clio import runtime as src_pkg
         src_dir = Path(src_pkg.__file__).parent
-        (runtime_dir / "cache.py").write_text((src_dir / "cache.py").read_text())
-        (runtime_dir / "logging.py").write_text((src_dir / "logging.py").read_text())
+        (runtime_dir / "cache.py").write_text(
+            (src_dir / "cache.py").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        (runtime_dir / "logging.py").write_text(
+            (src_dir / "logging.py").read_text(encoding="utf-8"), encoding="utf-8"
+        )
         if needs_requests:
-            (runtime_dir / "rest.py").write_text((src_dir / "rest.py").read_text())
+            (runtime_dir / "rest.py").write_text(
+                (src_dir / "rest.py").read_text(encoding="utf-8"), encoding="utf-8"
+            )
         if needs_mcp:
             # mcp_client imports `subst` from rest, so always bundle rest too.
             if not needs_requests:
-                (runtime_dir / "rest.py").write_text((src_dir / "rest.py").read_text())
+                (runtime_dir / "rest.py").write_text(
+                    (src_dir / "rest.py").read_text(encoding="utf-8"), encoding="utf-8"
+                )
             (runtime_dir / "mcp_client.py").write_text(
-                (src_dir / "mcp_client.py").read_text()
+                (src_dir / "mcp_client.py").read_text(encoding="utf-8"),
+                encoding="utf-8",
             )
         if needs_sql:
-            (runtime_dir / "sql.py").write_text((src_dir / "sql.py").read_text())
+            (runtime_dir / "sql.py").write_text(
+                (src_dir / "sql.py").read_text(encoding="utf-8"), encoding="utf-8"
+            )
 
         if graph.tests:
             self._emit_tests(graph, output_dir, pkg_name)
@@ -238,9 +256,11 @@ class PythonEmitter(BaseEmitter):
         """Emit pytest files for each TEST decl under <output>/tests/."""
         tests_dir = output_dir / "tests"
         tests_dir.mkdir(parents=True, exist_ok=True)
-        (tests_dir / "__init__.py").write_text("")
+        (tests_dir / "__init__.py").write_text("", encoding="utf-8")
         for t in graph.tests:
-            (tests_dir / f"test_{t.name}.py").write_text(_render_test_file(t, pkg_name))
+            (tests_dir / f"test_{t.name}.py").write_text(
+                _render_test_file(t, pkg_name), encoding="utf-8"
+            )
 
     def _emit_contracts(self, graph: FlowGraph) -> str:
         return emit_contracts(graph)
