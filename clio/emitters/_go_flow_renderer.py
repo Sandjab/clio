@@ -498,10 +498,15 @@ def _render_chain_item(
         return match_lines, prev_var
 
     if isinstance(item, WhileBlockIR):
+        # Suffix the counter with the node's source line so nested WHILEs
+        # cannot shadow each other (mirrors _workflow_flow_renderer).
+        counter = f"_while{item.line}"
         cond = _go_condition_expr(
             item.condition, scope_local, state_field_to_step, _takes,
         )
-        while_lines: list[str] = [f"{indent}for {cond} {{"]
+        while_lines: list[str] = [
+            f"{indent}for {counter} := 0; ({cond}) && {counter} < {item.max_iters}; {counter}++ {{"
+        ]
         inner_indent = indent + "\t"
         cur_while = prev_var
         for sub in item.body:

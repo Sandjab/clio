@@ -738,7 +738,7 @@ def test_match_emits_go_switch(tmp_path: Path) -> None:
 
 
 def test_while_loop_emits_for_with_condition(tmp_path: Path) -> None:
-    """WHILE block emits a Go `for <cond> { ... }` loop."""
+    """WHILE block emits a bounded Go `for _whileN := 0; (cond) && _whileN < MAX; _whileN++ { ... }` loop."""
     src = tmp_path / "src.clio"
     src.write_text(
         "CONTRACT poll_result\n"
@@ -762,9 +762,79 @@ def test_while_loop_emits_for_with_condition(tmp_path: Path) -> None:
     out = tmp_path / "out"
     _compile(src, out)
     body = (out / "flow" / "flow.go").read_text()
-    assert 'for state["result"].(steps.PollOut).Done != true {' in body, \
-           f"Expected WHILE→for loop in flow.go, got:\n{body}"
+    assert (
+        'for _while12 := 0; (state["result"].(steps.PollOut).Done != true) && _while12 < 10; _while12++ {'
+        in body
+    ), f"Expected bounded WHILE→for loop in flow.go, got:\n{body}"
     assert "steps.Poll(ctx," in body
+
+
+def test_while_loop_nested_counters_do_not_collide(tmp_path: Path) -> None:
+    """Nested WHILE blocks get distinct source-line counters so neither shadows the other."""
+    src = tmp_path / "src.clio"
+    src.write_text(
+        "CONTRACT poll_result\n"
+        "  SHAPE: {done: bool, ready: bool}\n"
+        "\n"
+        "STEP poll\n"
+        "  TAKES: x: str\n"
+        "  GIVES: result: poll_result\n"
+        "  MODE:  exact\n"
+        "  LANG:  go\n"
+        "\n"
+        "FLOW pipeline\n"
+        '  poll(x="start")\n'
+        "  -> WHILE result.done != true MAX 9:\n"
+        "    WHILE result.ready != true MAX 2:\n"
+        '      poll(x="job-id")\n'
+        "\n"
+        "RESOURCES\n"
+        "  target: go\n"
+        "  models: [haiku]\n"
+    )
+    out = tmp_path / "out"
+    _compile(src, out)
+    body = (out / "flow" / "flow.go").read_text()
+    assert (
+        'for _while12 := 0; (state["result"].(steps.PollOut).Done != true) && _while12 < 9; _while12++ {'
+        in body
+    ), body
+    assert (
+        'for _while13 := 0; (state["result"].(steps.PollOut).Ready != true) && _while13 < 2; _while13++ {'
+        in body
+    ), body
+
+
+def test_while_loop_or_condition_is_parenthesized(tmp_path: Path) -> None:
+    """Compound `or` condition is parenthesized so `&& _whileN < MAX` bounds the whole condition."""
+    src = tmp_path / "src.clio"
+    src.write_text(
+        "CONTRACT poll_result\n"
+        "  SHAPE: {done: bool, again: bool}\n"
+        "\n"
+        "STEP poll\n"
+        "  TAKES: x: str\n"
+        "  GIVES: result: poll_result\n"
+        "  MODE:  exact\n"
+        "  LANG:  go\n"
+        "\n"
+        "FLOW pipeline\n"
+        '  poll(x="start")\n'
+        "  -> WHILE result.done != true or result.again == true MAX 5:\n"
+        '    poll(x="job-id")\n'
+        "\n"
+        "RESOURCES\n"
+        "  target: go\n"
+        "  models: [haiku]\n"
+    )
+    out = tmp_path / "out"
+    _compile(src, out)
+    body = (out / "flow" / "flow.go").read_text()
+    assert (
+        'for _while12 := 0; ((state["result"].(steps.PollOut).Done != true) || '
+        '(state["result"].(steps.PollOut).Again == true)) && _while12 < 5; _while12++ {'
+        in body
+    ), body
 
 
 def test_golden_go_judgment(tmp_path: Path) -> None:
